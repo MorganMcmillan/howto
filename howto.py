@@ -91,7 +91,7 @@ async def spin():
         print("\r\033[K", end="", file=sys.stderr, flush=True)  # erase the line
 
 
-async def main(question, model, effort, naked):
+async def main(question, model, effort, naked, unsafe_run):
     options = ClaudeAgentOptions(
         model=model,
         effort=effort,
@@ -127,6 +127,10 @@ async def main(question, model, effort, naked):
     commands = [c for c in answer["commands"] if c.strip()]
     if commands:
         save(commands)
+    if unsafe_run and commands:
+        if not naked:  # stderr, so stdout holds only what the commands print
+            print(answer["text"].strip(), file=sys.stderr)
+        return True  # cli runs them, outside the event loop so that Ctrl+C works normally
     if naked:
         if not commands:  # fail without printing, so sh gets nothing to run
             sys.exit("howto: no shell command for this; try again without --naked")
@@ -153,6 +157,7 @@ def cli():
         "--naked", action="store_true", help="print only the commands, to pipe into sh"
     )
     parser.add_argument("--run-previous", action="store_true", help="run the commands from the last answer, if under 5 minutes old")
+    parser.add_argument("--unsafe-run", action="store_true", help="run the commands at once, without asking")
     # REMAINDER keeps flags inside the question, as in: howto what does ls -l do
     parser.add_argument(
         "question", nargs=argparse.REMAINDER, help="put options before the question"
@@ -160,13 +165,14 @@ def cli():
     args = parser.parse_args()
     question = " ".join(args.question).strip()
     if args.run_previous:
-        if question:
-            parser.error("--run-previous takes no question")
+        if question or args.unsafe_run:
+            parser.error("--run-previous takes no question and no --unsafe-run")
         run_previous()
     if not question:
         parser.error("no question given")
     try:
-        asyncio.run(main(question, args.model, args.effort, args.naked))
+        if asyncio.run(main(question, args.model, args.effort, args.naked, args.unsafe_run)):
+            run_previous()
     except KeyboardInterrupt:
         sys.exit(130)
 
