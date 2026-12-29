@@ -1,4 +1,5 @@
 """Ask Claude how to do something on the command line: howto find large files"""
+
 import argparse
 import asyncio
 import itertools
@@ -47,10 +48,15 @@ COMMANDS = {
 
 async def spin():
     """Claude Code's spinner, drawn on stderr until cancelled."""
-    frames = "·✢✳✶✻✽"
+    frames = "·✢✶✻✽"
     try:
         for frame in itertools.cycle(frames + frames[::-1]):
-            print(f"\r\033[38;2;215;119;87m{frame} Thinking…\033[0m", end="", file=sys.stderr, flush=True)
+            print(
+                f"\r\033[38;2;215;119;87m{frame} Thinking…\033[0m",
+                end="",
+                file=sys.stderr,
+                flush=True,
+            )
             await asyncio.sleep(0.12)
     finally:
         print("\r\033[K", end="", file=sys.stderr, flush=True)  # erase the line
@@ -82,7 +88,9 @@ async def main(question, model, effort, naked):
             spinner.cancel()
             await asyncio.gather(spinner, return_exceptions=True)
     if result is None or result.is_error:
-        sys.exit(f"howto: {result and (result.result or result.subtype) or 'no answer'}")
+        sys.exit(
+            f"howto: {result and (result.result or result.subtype) or 'no answer'}"
+        )
     if not naked:
         print(result.result)
         return
@@ -93,12 +101,26 @@ async def main(question, model, effort, naked):
 
 
 def cli():
-    parser = argparse.ArgumentParser(description="Ask Claude how to do something on the command line.")
-    parser.add_argument("-m", "--model", default="claude-haiku-5-5", help="default: %(default)s")
-    parser.add_argument("-e", "--effort", default="medium", choices=["low", "medium", "high", "xhigh", "max"], help="default: %(default)s")
-    parser.add_argument("--naked", action="store_true", help="print only the commands, to pipe into sh")
+    parser = argparse.ArgumentParser(
+        description="Ask Claude how to do something on the command line."
+    )
+    parser.add_argument(
+        "-m", "--model", default="claude-haiku-5-5", help="default: %(default)s"
+    )
+    parser.add_argument(
+        "-e",
+        "--effort",
+        default="medium",
+        choices=["low", "medium", "high", "xhigh", "max"],
+        help="default: %(default)s",
+    )
+    parser.add_argument(
+        "--naked", action="store_true", help="print only the commands, to pipe into sh"
+    )
     # REMAINDER keeps flags inside the question, as in: howto what does ls -l do
-    parser.add_argument("question", nargs=argparse.REMAINDER, help="put options before the question")
+    parser.add_argument(
+        "question", nargs=argparse.REMAINDER, help="put options before the question"
+    )
     args = parser.parse_args()
     question = " ".join(args.question).strip()
     if not question:
