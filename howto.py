@@ -1,8 +1,3 @@
-#!/usr/bin/env -S uv run --quiet --script
-# /// script
-# requires-python = ">=3.10"
-# dependencies = ["claude-agent-sdk"]
-# ///
 """Ask Claude how to do something on the command line: howto find large files"""
 import argparse
 import asyncio
@@ -97,7 +92,7 @@ async def main(question, model, effort, naked):
     print("\n".join(commands))
 
 
-if __name__ == "__main__":
+def cli():
     parser = argparse.ArgumentParser(description="Ask Claude how to do something on the command line.")
     parser.add_argument("-m", "--model", default="claude-haiku-5-5", help="default: %(default)s")
     parser.add_argument("-e", "--effort", default="medium", choices=["low", "medium", "high", "xhigh", "max"], help="default: %(default)s")
@@ -112,3 +107,7 @@ if __name__ == "__main__":
         asyncio.run(main(question, args.model, args.effort, args.naked))
     except KeyboardInterrupt:
         sys.exit(130)
+
+
+if __name__ == "__main__":
+    cli()
